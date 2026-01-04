@@ -66,7 +66,7 @@ export class ConfluenceService {
     const email = this.settings.email.trim();
     const token = this.settings.apiToken.trim();
     const credentials = `${email}:${token}`;
-    const encoded = Buffer.from(credentials).toString("base64");
+    const encoded = btoa(credentials);
     return `Basic ${encoded}`;
   }
 

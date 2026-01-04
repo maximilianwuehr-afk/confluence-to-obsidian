@@ -146,15 +146,17 @@ export class ConfluenceSyncSettingTab extends PluginSettingTab {
       .setDesc(
         "Atlassian API token. Create one at: https://id.atlassian.com/manage-profile/security/api-tokens"
       )
-      .addText((text) =>
+      .addText((text) => {
         text
           .setPlaceholder("Enter your API token")
           .setValue(this.plugin.settings.apiToken)
           .onChange(async (value) => {
             this.plugin.settings.apiToken = value.trim();
             await this.plugin.saveSettings();
-          })
-      );
+          });
+        text.inputEl.type = "password";
+        text.inputEl.autocomplete = "off";
+      });
 
     new Setting(setupTab)
       .setName("Auth type")

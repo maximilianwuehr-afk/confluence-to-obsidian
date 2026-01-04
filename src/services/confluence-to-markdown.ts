@@ -123,9 +123,8 @@ export class ConfluenceToMarkdownService {
           tip: "tip",
         };
         const calloutType = calloutMap[macroName] || "info";
-        void calloutType;
 
-        // Get title if present (optional, but we don't render as a callout)
+        // Get title if present
         const title = this.getDirectMacroParameter(node, "title") || "";
 
         // Get body content
@@ -133,9 +132,11 @@ export class ConfluenceToMarkdownService {
         const bodyHtml = bodyEl ? this.preProcess(bodyEl.innerHTML) : "";
         const bodyContent = bodyEl ? this.turndown.turndown(bodyHtml) : content;
 
+        // Format as Obsidian callout
         const trimmedBody = bodyContent.trim();
-        const titleBlock = title ? `**${title}**\n\n` : "";
-        return `\n${titleBlock}${trimmedBody}\n`;
+        const calloutTitle = title ? ` ${title}` : "";
+        const bodyLines = trimmedBody.split("\n").map((line) => `> ${line}`).join("\n");
+        return `\n> [!${calloutType}]${calloutTitle}\n${bodyLines}\n`;
       },
     });
   }
@@ -162,18 +163,19 @@ export class ConfluenceToMarkdownService {
           warning: "warning",
           tip: "tip",
           success: "success",
-          error: "error",
+          error: "danger",
         };
         const calloutType = calloutMap[panelType] || "info";
-        void calloutType;
 
         const bodyEl = node.querySelector("ac\\:rich-text-body");
         const bodyHtml = bodyEl ? this.preProcess(bodyEl.innerHTML) : "";
         const bodyContent = bodyEl ? this.turndown.turndown(bodyHtml) : content;
 
+        // Format as Obsidian callout
         const trimmedBody = bodyContent.trim();
-        const titleBlock = title ? `**${title}**\n\n` : "";
-        return `\n${titleBlock}${trimmedBody}\n`;
+        const calloutTitle = title ? ` ${title}` : "";
+        const bodyLines = trimmedBody.split("\n").map((line) => `> ${line}`).join("\n");
+        return `\n> [!${calloutType}]${calloutTitle}\n${bodyLines}\n`;
       },
     });
   }

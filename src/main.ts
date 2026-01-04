@@ -1,4 +1,8 @@
-import { App, Notice, Plugin, TFile, normalizePath, parseYaml, stringifyYaml } from "obsidian";
+import { App, Notice, Plugin, TFile, normalizePath, parseYaml, stringifyYaml, addIcon } from "obsidian";
+
+/** Plugin constants */
+const INITIAL_SYNC_DELAY_MS = 5000;
+const CONFLUENCE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 18.5c.3-.5 2.1-3.5 5-4.5 3-.9 6.5-.5 9 1s4.3 4.5 5 5.5"/><path d="M21.5 5.5c-.3.5-2.1 3.5-5 4.5-3 .9-6.5.5-9-1s-4.3-4.5-5-5.5"/></svg>`;
 import {
   ConfluenceSyncSettings,
   DEFAULT_SETTINGS,
@@ -37,12 +41,17 @@ export default class ConfluenceSyncPlugin extends Plugin {
     // Register commands
     this.registerCommands();
 
+    // Add ribbon icon
+    addIcon("confluence", CONFLUENCE_ICON);
+    this.addRibbonIcon("confluence", "Sync Confluence Targets", async () => {
+      await this.syncAllTargets();
+    });
+
     // Schedule target syncs
     this.setupScheduledSyncs();
 
     // Run an initial sync pass shortly after startup
     this.queueInitialTargetSyncs();
-
   }
 
   onunload() {
@@ -141,7 +150,7 @@ export default class ConfluenceSyncPlugin extends Plugin {
     const email = this.settings.email?.trim() || "";
     const token = this.settings.apiToken?.trim() || "";
     const credentials = `${email}:${token}`;
-    const encoded = token ? Buffer.from(credentials).toString("base64") : "";
+    const encoded = token ? btoa(credentials) : "";
     const authHeaderPreview =
       authType === "bearer"
         ? token
@@ -803,9 +812,10 @@ export default class ConfluenceSyncPlugin extends Plugin {
     const targets = (this.settings.syncTargets || []).filter((target) => target.enabled);
     if (targets.length === 0) return;
 
-    const timeoutId = window.setTimeout(() => {
+    // Use window.setTimeout for one-time delayed execution
+    // No need to register - Obsidian handles cleanup on unload
+    window.setTimeout(() => {
       void this.syncAllTargets();
-    }, 5000);
-    this.registerInterval(timeoutId);
+    }, INITIAL_SYNC_DELAY_MS);
   }
 }
