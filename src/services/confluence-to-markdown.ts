@@ -670,6 +670,9 @@ export class ConfluenceToMarkdownService {
     processed = processed.replace(/([^\n])\n(#{1,6} )/g, "$1\n\n$2");
     processed = processed.replace(/\n{3,}(#{1,6} )/g, "\n\n$1");
 
+    // Ensure blank line before tables
+    processed = this.ensureBlankLineBeforeTables(processed);
+
     // Final cleanup: collapse any remaining multiple blank lines
     processed = processed.replace(/\n{3,}/g, "\n\n");
 
@@ -677,6 +680,37 @@ export class ConfluenceToMarkdownService {
     processed = processed.trimEnd() + "\n";
 
     return processed;
+  }
+
+  private ensureBlankLineBeforeTables(markdown: string): string {
+    const lines = markdown.split("\n");
+    let inFence = false;
+
+    for (let i = 0; i < lines.length - 1; i++) {
+      const line = lines[i];
+      const next = lines[i + 1];
+      const trimmed = line.trim();
+
+      if (trimmed.startsWith("```")) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+
+      const isTableStart =
+        trimmed.startsWith("|") &&
+        /^\|\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$/.test(next.trim());
+
+      if (!isTableStart) continue;
+
+      const prev = i > 0 ? lines[i - 1] : "";
+      if (prev.trim() !== "") {
+        lines.splice(i, 0, "");
+        i++;
+      }
+    }
+
+    return lines.join("\n");
   }
 
   private stripAliasesInTables(markdown: string): string {
